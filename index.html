@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>نظام المواعيد والطوابير – المحكمة</title>
+<meta name="claude:search" content="نظام طوابير ومواعيد رقمي لخدمات المحكمة بالعربية. يصدر المستخدم تذاكر بأولويات مختلفة، ويستدعي المواطنين من الشبابيك ويعيد توجيههم، ويشاهد شاشة نداء عامة وتقارير الانتظار. يشبه أنظمة النداء الآلي في المصالح الحكومية.">
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--tx:#17202e;--mut:#5b6678;--bd:#d9dfe9;--pri:#1f5fbf;--ok:#1d8a4a;--warn:#c9760a;--bad:#c0392b;--ban:#19376d;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f141c;--card:#18202c;--tx:#e8edf5;--mut:#9aa6b8;--bd:#2c3748;--pri:#5b9bff;--ok:#3dbb74;--warn:#e69a3a;--bad:#e5645a;--ban:#10264d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f141c;--card:#18202c;--tx:#e8edf5;--mut:#9aa6b8;--bd:#2c3748;--pri:#5b9bff;--ok:#3dbb74;--warn:#e69a3a;--bad:#e5645a;--ban:#10264d;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.6 Tahoma,"Segoe UI",Arial,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:12px}
+#ban{background:var(--ban);color:#fff;border-radius:10px;padding:12px;text-align:center;font-weight:700;font-size:1.05rem}
+nav{display:flex;gap:6px;margin:12px 0;overflow-x:auto}
+nav button{flex:1;white-space:nowrap;background:var(--card);color:var(--tx);border:1px solid var(--bd);padding:9px 12px;border-radius:8px;font:inherit;cursor:pointer}
+nav button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:12px}
+h3{margin:0 0 10px;font-size:1rem}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+input,select{font:inherit;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);min-width:0}
+input{flex:1 1 140px}
+select{flex:1 1 140px}
+button.b{font:inherit;font-weight:700;color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;background:var(--pri)}
+.ok{background:var(--ok)!important}.warn{background:var(--warn)!important}.bad{background:var(--bad)!important}
+.est{color:var(--ok);font-weight:700}
+.sc{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{padding:7px 8px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap}
+th{color:var(--mut);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.big{text-align:center;padding:18px 8px}
+.big .n{font-size:3rem;font-weight:800;color:var(--pri);line-height:1.1}
+.big .s{color:var(--mut)}
+pre{white-space:pre-wrap;margin:0;font:inherit;background:var(--bg);padding:10px;border-radius:8px;min-height:60px}
+#msg{position:fixed;inset-inline:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));background:var(--tx);color:var(--bg);padding:10px 14px;border-radius:8px;text-align:center;display:none;z-index:9}
+section{display:none}section.on{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div id="ban"></div>
+<nav id="nav">
+<button data-t="a" class="on">حجز التذاكر</button>
+<button data-t="b">الشبابيك</button>
+<button data-t="c">الشاشة العامة</button>
+<button data-t="d">التقارير</button>
+</nav>
+
+<section id="a" class="on">
+<div class="card"><h3>إصدار تذكرة انتظار / حجز موعد</h3>
+<div class="row"><input id="nm" placeholder="اسم المواطن"><select id="sv"></select></div>
+<div class="row"><select id="pr"><option value="3">موعد مسبق</option><option value="2">أولوية (كبار سن/ذوي همم)</option><option value="1" selected>عادي</option></select><span class="est" id="est"></span></div>
+<div class="row"><button class="b" id="issue">إصدار التذكرة</button></div>
+<div class="row"><input id="cn" type="number" placeholder="رقم تذكرة للإلغاء"><button class="b bad" id="cancel">إلغاء التذكرة</button></div>
+</div>
+<div class="card"><h3>قائمة الانتظار الحالية</h3><div class="sc" id="q"></div></div>
+</section>
+
+<section id="b">
+<div class="card"><h3>عمليات الشباك</h3>
+<div class="row"><select id="cs"></select></div>
+<div id="ci" class="row est"></div>
+<div class="row"><button class="b ok" id="next">استدعاء التالي</button><button class="b" id="recall" style="background:#7a52a8">إعادة نداء</button><button class="b" id="done">إنهاء الخدمة</button><button class="b bad" id="skip">تخطي (لم يحضر)</button></div>
+<div class="row"><select id="rd"></select><button class="b warn" id="redir">إعادة توجيه</button></div>
+</div>
+<div class="card"><h3>حالة الشبابيك</h3><div class="sc" id="ct"></div></div>
+</section>
+
+<section id="c"><div class="grid" id="disp"></div></section>
+
+<section id="d">
+<div class="card"><h3>التقرير</h3><pre id="rep"></pre></div>
+<div class="card"><h3>مسار تذكرة</h3>
+<div class="row"><input id="ln" type="number" placeholder="رقم التذكرة"><button class="b warn" id="look">عرض المسار</button></div>
+<pre id="hist"></pre></div>
+<div class="card"><h3>سجل كل التذاكر</h3><div class="sc" id="all"></div></div>
+<div class="card"><button class="b bad" id="reset">مسح كل البيانات</button></div>
+</section>
+</div>
+<div id="msg"></div>
+
+<script>
+const SV=["استعلام","توثيق","دعاوى"];
+const PR={3:"موعد مسبق",2:"أولوية (كبار سن/ذوي همم)",1:"عادي"};
+const ST={W:"منتظر",R:"منتظر (أُعيد توجيهه)",C:"تم النداء",D:"مكتمل",N:"لم يحضر",X:"ملغاة"};
+let S=null;
+try{S=JSON.parse(localStorage.getItem("cq"))}catch(e){}
+if(!S||!S.counters)S={seq:100,tickets:[],counters:SV.map((s,i)=>({id:i+1,service:s,cur:null,served:0})),ban:""};
+const $=id=>document.getElementById(id);
+const save=()=>{try{localStorage.setItem("cq",JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=t=>new Date(t).toLocaleString("ar-EG");
+const T=no=>S.tickets.find(t=>t.no===no);
+const lg=(t,m)=>t.h.push(fmt(Date.now())+" | "+m);
+const isW=t=>t.st==="W"||t.st==="R";
+const wait=s=>S.tickets.filter(t=>t.sv===s&&isW(t)).sort((a,b)=>b.p-a.p||a.arr-b.arr);
+const C=()=>S.counters[+$("cs").value];
+function toast(m){const e=$("msg");e.textContent=m;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",2600)}
+function avg(s){const a=S.tickets.filter(t=>t.sv===s&&t.cal&&t.fin).map(t=>(t.fin-t.cal)/60000);return a.length?a.reduce((x,y)=>x+y,0)/a.length:5}
+function tbl(h,rows){return rows.length?"<table><tr>"+h.map(x=>"<th>"+x+"</th>").join("")+"</tr>"+rows.map(r=>"<tr>"+r.map(c=>"<td>"+esc(c)+"</td>").join("")+"</tr>").join("")+"</table>":"<span style='color:var(--mut)'>لا توجد بيانات</span>"}
+
+SV.forEach(s=>{$("sv").add(new Option(s,s));$("rd").add(new Option(s,s))});
+S.counters.forEach((c,i)=>$("cs").add(new Option("شباك #"+c.id+" ("+c.service+")",i)));
+
+function estimate(){
+ const s=$("sv").value,p=+$("pr").value;
+ const ahead=wait(s).filter(t=>t.p>=p).length;
+ const busy=S.counters.filter(c=>c.service===s&&c.cur).length;
+ $("est").textContent="وقت الانتظار التقديري: ~"+Math.round((ahead+busy)*avg(s))+" دقيقة";
+}
+function render(){
+ estimate();
+ const q=[];SV.forEach(s=>wait(s).forEach((t,i)=>q.push([i+1,t.no,t.name,t.sv,PR[t.p],ST[t.st],fmt(t.arr)])));
+ $("q").innerHTML=tbl(["الترتيب","التذكرة","الاسم","الخدمة","الأولوية","الحالة","الوصول"],q);
+ $("ct").innerHTML=tbl(["الشباك","الخدمة","الحالة","التذكرة الحالية","المنجز"],S.counters.map(c=>{const t=c.cur&&T(c.cur);return[c.id,c.service,t?"مشغول":"متاح",t?"#"+t.no+" - "+t.name:"-",c.served]}));
+ const c=C(),ct=c.cur&&T(c.cur);
+ $("ci").textContent="التذكرة الحالية على الشباك: "+(ct?"#"+ct.no+" ("+ct.name+")":"لا يوجد");
+ const act=S.counters.find(x=>x.cur);
+ $("ban").textContent=S.ban||(act?"تذكرة قيد الخدمة: #"+act.cur+" — شباك #"+act.id:"لا يوجد نداء نشط حالياً");
+ $("disp").innerHTML=S.counters.map(c=>{const t=c.cur&&T(c.cur);return"<div class='card big'><div class='s'>شباك #"+c.id+" – "+esc(c.service)+"</div><div class='n'>"+(t?t.no:"—")+"</div><div class='s'>"+(t?esc(t.name):"متاح")+"</div><div class='s'>في الانتظار: "+wait(c.service).length+"</div></div>"}).join("");
+ $("rep").textContent=report();
+ $("all").innerHTML=tbl(["التذكرة","الاسم","الخدمة","الأولوية","الحالة","الوصول"],[...S.tickets].reverse().map(t=>[t.no,t.name,t.sv,PR[t.p],ST[t.st],fmt(t.arr)]));
+}
+function report(){
+ let r="تقرير الخدمات — "+fmt(Date.now())+"\n\n";
+ SV.forEach(s=>{
+  const ts=S.tickets.filter(t=>t.sv===s),cl=ts.filter(t=>t.cal);
+  const aw=cl.length?cl.reduce((a,t)=>a+(t.cal-t.arr)/60000,0)/cl.length:0;
+  r+=s+": إجمالي="+ts.length+" | منجز="+ts.filter(t=>t.st==="D").length+" | منتظر="+ts.filter(isW).length+" | ملغي/لم يحضر="+ts.filter(t=>t.st==="N"||t.st==="X").length+" | متوسط الانتظار="+aw.toFixed(1)+" د | متوسط الخدمة="+avg(s).toFixed(1)+" د\n";
+ });
+ r+="\nأداء الشبابيك:\n";
+ S.counters.forEach(c=>r+="شباك #"+c.id+" ("+c.service+") — المنجز: "+c.served+"\n");
+ return r;
+}
+function commit(){save();render()}
+
+$("issue").onclick=()=>{
+ const n=$("nm").value.trim();
+ if(!n)return toast("من فضلك أدخل اسم المواطن.");
+ const t={no:++S.seq,name:n,sv:$("sv").value,p:+$("pr").value,arr:Date.now(),cal:null,fin:null,st:"W",h:[]};
+ lg(t,"إصدار تذكرة لخدمة ("+t.sv+") - الفئة: "+PR[t.p]);
+ S.tickets.push(t);$("nm").value="";S.ban="";
+ toast("تم إصدار التذكرة رقم #"+t.no);commit();
+};
+$("cancel").onclick=()=>{
+ const t=T(+$("cn").value);
+ if(!t)return toast("لا توجد تذكرة بهذا الرقم.");
+ if(!isW(t))return toast("لا يمكن إلغاء هذه التذكرة، حالتها: "+ST[t.st]);
+ t.st="X";lg(t,"تم إلغاء التذكرة");$("cn").value="";commit();
+};
+$("next").onclick=()=>{
+ const c=C();
+ if(c.cur)return toast("الشباك مشغول، أنهِ الخدمة أولاً.");
+ const t=wait(c.service)[0];
+ if(!t)return toast("لا توجد تذاكر منتظرة لخدمة ("+c.service+").");
+ c.cur=t.no;if(!t.cal)t.cal=Date.now();t.st="C";
+ lg(t,"استدعاء على شباك #"+c.id+" لخدمة ("+t.sv+")");
+ S.ban="نداء: تذكرة #"+t.no+" ("+t.name+") — شباك #"+c.id;commit();
+};
+$("recall").onclick=()=>{
+ const c=C(),t=c.cur&&T(c.cur);
+ if(!t)return toast("لا توجد تذكرة حالية على هذا الشباك.");
+ lg(t,"إعادة نداء على شباك #"+c.id);
+ S.ban="إعادة نداء: تذكرة #"+t.no+" ("+t.name+") — شباك #"+c.id;commit();
+};
+$("done").onclick=()=>{
+ const c=C(),t=c.cur&&T(c.cur);
+ if(!t)return toast("لا توجد تذكرة حالية على هذا الشباك.");
+ t.st="D";t.fin=Date.now();lg(t,"إنهاء الخدمة على شباك #"+c.id+" ("+t.sv+")");
+ c.served++;c.cur=null;S.ban="";commit();
+};
+$("skip").onclick=()=>{
+ const c=C(),t=c.cur&&T(c.cur);
+ if(!t)return toast("لا توجد تذكرة حالية على هذا الشباك.");
+ t.st="N";lg(t,"لم يحضر المواطن عند النداء على شباك #"+c.id);c.cur=null;S.ban="";commit();
+};
+$("redir").onclick=()=>{
+ const c=C(),t=c.cur&&T(c.cur),to=$("rd").value;
+ if(!t)return toast("لا توجد تذكرة حالية لإعادة توجيهها.");
+ if(to===c.service)return toast("اختر خدمة مختلفة عن خدمة الشباك.");
+ c.cur=null;t.sv=to;t.st="R";lg(t,"إعادة توجيه إلى خدمة ("+to+")");S.ban="";commit();
+};
+$("look").onclick=()=>{
+ const t=T(+$("ln").value);
+ $("hist").textContent=t?t.h.join("\n"):"لا توجد تذكرة بهذا الرقم.";
+};
+let rs=0;
+$("reset").onclick=()=>{
+ if(!rs){rs=1;$("reset").textContent="اضغط مرة أخرى للتأكيد";setTimeout(()=>{rs=0;$("reset").textContent="مسح كل البيانات"},3500);return}
+ S.seq=100;S.tickets=[];S.ban="";S.counters.forEach(c=>{c.cur=null;c.served=0});rs=0;$("reset").textContent="مسح كل البيانات";commit();
+};
+$("sv").onchange=$("pr").onchange=estimate;
+$("cs").onchange=render;
+$("nav").onclick=e=>{
+ const b=e.target.closest("button");if(!b)return;
+ document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
+ document.querySelectorAll("section").forEach(x=>x.classList.toggle("on",x.id===b.dataset.t));
+};
+render();
+</script>
+</body>
+</html>
